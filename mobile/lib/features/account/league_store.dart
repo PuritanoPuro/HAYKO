@@ -109,7 +109,8 @@ class LeagueStore extends ChangeNotifier {
           if (_isRevisionConflict(error) && await _rebaseConflict(op)) {
             continue;
           }
-          if (error.toString().contains('MATCH_FINISHED') &&
+          if ((error.toString().contains('MATCH_FINISHED') ||
+                  error.toString().contains('ROSTER_FROZEN')) &&
               await _repairLegacyMatchDefaults(op)) {
             continue;
           }
@@ -183,9 +184,18 @@ class LeagueStore extends ChangeNotifier {
     };
     var changed = false;
     for (final match in state['matches'] as List? ?? []) {
-      if (match is! Map || match['status'] != 'finished') continue;
+      if (match is! Map) continue;
       final old = oldMatches[match['id']];
-      if (old is! Map || old['status'] != 'finished') continue;
+      if (old is! Map) continue;
+      // Il decoder Padel espone null anche per il servizio iniziale assente.
+      // Su una partita live questo campo non deve diventare una modifica.
+      if (!old.containsKey('padelFirstServerId') &&
+          match.containsKey('padelFirstServerId') &&
+          match['padelFirstServerId'] == null) {
+        match.remove('padelFirstServerId');
+        changed = true;
+      }
+      if (match['status'] != 'finished' || old['status'] != 'finished') continue;
       if (!old.containsKey('padelPointTotals') &&
           _sameJson(match['padelPointTotals'], [0, 0])) {
         match.remove('padelPointTotals');
@@ -196,7 +206,7 @@ class LeagueStore extends ChangeNotifier {
         match.remove('padelSetDurationsSeconds');
         changed = true;
       }
-      for (final key in ['padelSetStartedAt', 'padelFirstServerId']) {
+      for (final key in ['padelSetStartedAt']) {
         if (!old.containsKey(key) &&
             match.containsKey(key) &&
             match[key] == null) {
@@ -210,18 +220,30 @@ class LeagueStore extends ChangeNotifier {
 
   Future<bool> _repairLegacyMatchDefaults(
       Map<String, dynamic> operation) async {
+    final remoteRaw = await rpc('bc_get', {'p_id': operation['id']})
+        .timeout(const Duration(seconds: 8));
+    final remote = Map<String, dynamic>.from(remoteRaw as Map);
+    final remoteState = _copyMap(remote['state']);
+    if (remote['revision'] != operation['revision']) return false;
     var repaired = false;
     await locked(() async {
       if (operations.isEmpty || !identical(operations.first, operation)) return;
-      final base = operation['base_state'];
-      if (base is! Map) return;
-      repaired = _removeLegacyMatchDefaults(
-          operation['state'] as Map<String, dynamic>, base);
-      if (!repaired) return;
-      for (final row
-          in rows.where((r) => r['state']['id'] == operation['id'])) {
-        _removeLegacyMatchDefaults(row['state'] as Map<String, dynamic>, base);
+      // La base salvata sul dispositivo puo gia contenere i campi aggiunti
+      // dal decoder. Il documento remoto e la fonte per i match chiusi.
+      for (final queued in operations.where((o) => o['id'] == operation['id'])) {
+        repaired = _removeLegacyMatchDefaults(
+                queued['state'] as Map<String, dynamic>, remoteState) ||
+            repaired;
+        final base = queued['base_state'];
+        if (base is Map<String, dynamic>) {
+          _removeLegacyMatchDefaults(base, remoteState);
+        }
       }
+      for (final row in rows.where((r) => r['state']['id'] == operation['id'])) {
+        _removeLegacyMatchDefaults(
+            row['state'] as Map<String, dynamic>, remoteState);
+      }
+      if (!repaired) return;
       await persist();
       notifyListeners();
     });

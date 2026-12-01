@@ -292,6 +292,7 @@ void main() {
         }));
     var attempts = 0;
     final store = LeagueStore('legacy', (name, params) async {
+      if (name == 'bc_get') return old;
       attempts++;
       final match = params['p_state']['matches'][0] as Map;
       if (match.containsKey('padelPointTotals') ||
@@ -299,6 +300,111 @@ void main() {
         throw StateError('MATCH_FINISHED');
       }
       return 1;
+    });
+    await store.flush();
+    expect(attempts, 2);
+    expect(store.pending, 0);
+    expect(store.problem, isNull);
+  });
+
+  test('coda offline ripara match chiusi anche con base locale alterata',
+      () async {
+    var remote = row('scheduled');
+    remote['revision'] = 413;
+    remote['state']['sport'] = 'padel';
+    remote['state']['matches'].insert(0, {
+      'id': 'finished-match',
+      'status': 'finished',
+      'padelPoints': [],
+    });
+    final stale = jsonDecode(jsonEncode(remote)) as Map<String, dynamic>;
+    final finished = stale['state']['matches'][0] as Map<String, dynamic>;
+    finished['padelPointTotals'] = [0, 0];
+    finished['padelSetDurationsSeconds'] = [];
+    finished['padelSetStartedAt'] = null;
+    final started = jsonDecode(jsonEncode(stale)) as Map<String, dynamic>;
+    started['state']['matches'][1]['status'] = 'live';
+    final scored = jsonDecode(jsonEncode(started)) as Map<String, dynamic>;
+    scored['state']['matches'][1]['padelPoints'] = [1];
+    scored['state']['matches'][1]['padelFirstServerId'] = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('hayko.leagues.offline-legacy', jsonEncode({
+      'rows': [scored],
+      'operations': [
+        {
+          'id': 'league',
+          'revision': 413,
+          'state': started['state'],
+          'base_state': stale['state'],
+        },
+        {
+          'id': 'league',
+          'revision': 413,
+          'state': scored['state'],
+          'base_state': started['state'],
+        },
+      ],
+    }));
+    var revision = 413;
+    var rejected = 0;
+    final store = LeagueStore('offline-legacy', (name, params) async {
+      if (name == 'bc_get') return remote;
+      expect(name, 'bc_save');
+      final matches = params['p_state']['matches'] as List;
+      if ((matches[0] as Map).containsKey('padelPointTotals')) {
+        rejected++;
+        throw StateError('MATCH_FINISHED');
+      }
+      if ((matches[1] as Map).containsKey('padelFirstServerId')) {
+        rejected++;
+        throw StateError('ROSTER_FROZEN');
+      }
+      expect(params['p_revision'], revision);
+      remote = {
+        ...remote,
+        'state': jsonDecode(jsonEncode(params['p_state'])),
+        'revision': ++revision,
+      };
+      return revision;
+    });
+    await store.flush();
+    expect(rejected, 1);
+    expect(revision, 415);
+    expect(store.pending, 0);
+    expect(store.problem, isNull);
+    expect((store.rows.single['state']['matches'][1] as Map)['padelPoints'],
+        [1]);
+  });
+
+  test('coda live legacy ripara servizio Padel nullo', () async {
+    final remote = row('live');
+    remote['state']['sport'] = 'padel';
+    remote['revision'] = 414;
+    final local = jsonDecode(jsonEncode(remote)) as Map<String, dynamic>;
+    local['state']['matches'][0]['padelFirstServerId'] = null;
+    local['state']['matches'][0]['padelPoints'] = ['0', '15'];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('hayko.leagues.live-legacy', jsonEncode({
+      'rows': [local],
+      'operations': [
+        {
+          'id': 'league',
+          'revision': 414,
+          'state': local['state'],
+          'base_state': local['state'],
+        }
+      ],
+    }));
+    var attempts = 0;
+    final store = LeagueStore('live-legacy', (name, params) async {
+      if (name == 'bc_get') return remote;
+      attempts++;
+      final match = params['p_state']['matches'][0] as Map;
+      if (match.containsKey('padelFirstServerId')) {
+        throw StateError('ROSTER_FROZEN');
+      }
+      expect(match['padelPoints'], ['0', '15']);
+      return 415;
     });
     await store.flush();
     expect(attempts, 2);
