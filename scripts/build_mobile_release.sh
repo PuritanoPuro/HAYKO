@@ -15,6 +15,8 @@ python3 - "$config_file" <<'PY'
 import json
 import pathlib
 import sys
+import urllib.error
+import urllib.request
 
 path = pathlib.Path(sys.argv[1])
 if not path.is_file():
@@ -42,6 +44,19 @@ if missing:
     )
 if any("INSERISCI" in str(data[name]).upper() for name in firebase_keys):
     raise SystemExit("La configurazione Firebase contiene ancora valori di esempio")
+
+request = urllib.request.Request(
+    f"{url.rstrip('/')}/auth/v1/health",
+    headers={"apikey": key},
+)
+try:
+    with urllib.request.urlopen(request, timeout=12) as response:
+        if response.status != 200:
+            raise SystemExit(f"Supabase non disponibile: HTTP {response.status}")
+except (urllib.error.URLError, TimeoutError) as error:
+    raise SystemExit(f"Supabase non raggiungibile: {error}") from error
+
+print("Preflight Supabase superato")
 PY
 
 cd "$mobile_dir"
