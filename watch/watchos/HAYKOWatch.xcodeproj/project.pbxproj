@@ -1,0 +1,188 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* HAYKOWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* HAYKOWatchApp.swift */; };
+		A10000000000000000000002 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Theme.swift */; };
+		A10000000000000000000003 /* WatchMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* WatchMatch.swift */; };
+		A10000000000000000000004 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* RootView.swift */; };
+		A10000000000000000000005 /* BricolageGrotesque-400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* BricolageGrotesque-400.ttf */; };
+		A10000000000000000000006 /* BricolageGrotesque-600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* BricolageGrotesque-600.ttf */; };
+		A10000000000000000000007 /* BricolageGrotesque-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* BricolageGrotesque-700.ttf */; };
+		A10000000000000000000008 /* BricolageGrotesque-800.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* BricolageGrotesque-800.ttf */; };
+		A10000000000000000000009 /* whistle-hayko.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* whistle-hayko.png */; };
+		A1000000000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* Assets.xcassets */; };
+		A1000000000000000000000B /* WatchSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* WatchSessionStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* HAYKOWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HAYKOWatchApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* WatchMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchMatch.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000006 /* HAYKOWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HAYKOWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000007 /* BricolageGrotesque-400.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BricolageGrotesque-400.ttf"; sourceTree = "<group>"; };
+		A20000000000000000000008 /* BricolageGrotesque-600.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BricolageGrotesque-600.ttf"; sourceTree = "<group>"; };
+		A20000000000000000000009 /* BricolageGrotesque-700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BricolageGrotesque-700.ttf"; sourceTree = "<group>"; };
+		A2000000000000000000000A /* BricolageGrotesque-800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BricolageGrotesque-800.ttf"; sourceTree = "<group>"; };
+		A2000000000000000000000B /* whistle-hayko.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "whistle-hayko.png"; sourceTree = "<group>"; };
+		A2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A2000000000000000000000D /* WatchSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionStore.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A40000000000000000000002 /* HAYKOWatch */,
+				A40000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000000000000000000002 /* HAYKOWatch */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* HAYKOWatchApp.swift */,
+				A20000000000000000000002 /* Theme.swift */,
+				A20000000000000000000003 /* WatchMatch.swift */,
+				A20000000000000000000004 /* RootView.swift */,
+				A2000000000000000000000D /* WatchSessionStore.swift */,
+				A20000000000000000000005 /* Info.plist */,
+				A40000000000000000000004 /* Fonts */,
+				A40000000000000000000005 /* Assets */,
+				A2000000000000000000000C /* Assets.xcassets */,
+			);
+			path = HAYKOWatch;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000004 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000007 /* BricolageGrotesque-400.ttf */,
+				A20000000000000000000008 /* BricolageGrotesque-600.ttf */,
+				A20000000000000000000009 /* BricolageGrotesque-700.ttf */,
+				A2000000000000000000000A /* BricolageGrotesque-800.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000005 /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000B /* whistle-hayko.png */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (A20000000000000000000006 /* HAYKOWatch.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* HAYKOWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000002 /* Build configuration list for PBXNativeTarget "HAYKOWatch" */;
+			buildPhases = (
+				A70000000000000000000001 /* Sources */,
+				A30000000000000000000001 /* Frameworks */,
+				A80000000000000000000001 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = HAYKOWatch;
+			productName = HAYKOWatch;
+			productReference = A20000000000000000000006 /* HAYKOWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A60000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2700; LastUpgradeCheck = 2700; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 27.0;};};};
+			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "HAYKOWatch" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A40000000000000000000001;
+			productRefGroup = A40000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A50000000000000000000001 /* HAYKOWatch */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A80000000000000000000001 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
+			A10000000000000000000005 /* BricolageGrotesque-400.ttf in Resources */,
+			A10000000000000000000006 /* BricolageGrotesque-600.ttf in Resources */,
+			A10000000000000000000007 /* BricolageGrotesque-700.ttf in Resources */,
+			A10000000000000000000008 /* BricolageGrotesque-800.ttf in Resources */,
+			A10000000000000000000009 /* whistle-hayko.png in Resources */,
+			A1000000000000000000000A /* Assets.xcassets in Resources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A70000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A1000000000000000000000B); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B10000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 6.0;}; name = Debug; };
+		B10000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; SWIFT_VERSION = 6.0;}; name = Release; };
+		B10000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGNING_ALLOWED = NO;
+			CODE_SIGNING_REQUIRED = NO;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = HAYKOWatch/Info.plist;
+			MARKETING_VERSION = 0.1.0;
+			CURRENT_PROJECT_VERSION = 1;
+			PRODUCT_BUNDLE_IDENTIFIER = com.example.calcettoMvp.watchkitapp;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SDKROOT = watchos;
+			SKIP_INSTALL = NO;
+			SWIFT_EMIT_LOC_STRINGS = YES;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			SWIFT_VERSION = 6.0;
+			TARGETED_DEVICE_FAMILY = 4;
+			WATCHOS_DEPLOYMENT_TARGET = 10.0;
+		}; name = Debug; };
+		B10000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGNING_ALLOWED = NO;
+			CODE_SIGNING_REQUIRED = NO;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = HAYKOWatch/Info.plist;
+			MARKETING_VERSION = 0.1.0;
+			CURRENT_PROJECT_VERSION = 1;
+			PRODUCT_BUNDLE_IDENTIFIER = com.example.calcettoMvp.watchkitapp;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SDKROOT = watchos;
+			SKIP_INSTALL = NO;
+			SWIFT_EMIT_LOC_STRINGS = YES;
+			SWIFT_VERSION = 6.0;
+			TARGETED_DEVICE_FAMILY = 4;
+			WATCHOS_DEPLOYMENT_TARGET = 10.0;
+		}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A90000000000000000000001 /* Build configuration list for PBXProject "HAYKOWatch" */ = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000001, B10000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A90000000000000000000002 /* Build configuration list for PBXNativeTarget "HAYKOWatch" */ = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000003, B10000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A60000000000000000000001 /* Project object */;
+}
