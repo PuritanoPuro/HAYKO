@@ -110,6 +110,7 @@ class LeagueStore extends ChangeNotifier {
             continue;
           }
           if ((error.toString().contains('MATCH_FINISHED') ||
+                  error.toString().contains('ONLY_EVENT_CREATOR') ||
                   error.toString().contains('ROSTER_FROZEN')) &&
               await _repairLegacyMatchDefaults(op)) {
             continue;
@@ -174,8 +175,8 @@ class LeagueStore extends ChangeNotifier {
   bool _isRevisionConflict(Object error) =>
       error.toString().contains('REVISION_CONFLICT');
 
-  /// Vecchie partite Padel non contengono i contatori aggiunti in seguito.
-  /// La serializzazione non deve farli apparire come modifiche a partite chiuse.
+  /// La serializzazione non deve aggiungere i valori Padel predefiniti alle
+  /// partite gia presenti, specie quelle di calcio create prima del Padel.
   static bool _removeLegacyMatchDefaults(
       Map<String, dynamic> state, Map baseState) {
     final oldMatches = {
@@ -187,30 +188,24 @@ class LeagueStore extends ChangeNotifier {
       if (match is! Map) continue;
       final old = oldMatches[match['id']];
       if (old is! Map) continue;
-      // Il decoder Padel espone null anche per il servizio iniziale assente.
-      // Su una partita live questo campo non deve diventare una modifica.
-      if (!old.containsKey('padelFirstServerId') &&
-          match.containsKey('padelFirstServerId') &&
-          match['padelFirstServerId'] == null) {
-        match.remove('padelFirstServerId');
-        changed = true;
-      }
-      if (match['status'] != 'finished' || old['status'] != 'finished') continue;
-      if (!old.containsKey('padelPointTotals') &&
-          _sameJson(match['padelPointTotals'], [0, 0])) {
-        match.remove('padelPointTotals');
-        changed = true;
-      }
-      if (!old.containsKey('padelSetDurationsSeconds') &&
-          _sameJson(match['padelSetDurationsSeconds'], [])) {
-        match.remove('padelSetDurationsSeconds');
-        changed = true;
-      }
-      for (final key in ['padelSetStartedAt']) {
-        if (!old.containsKey(key) &&
-            match.containsKey(key) &&
-            match[key] == null) {
-          match.remove(key);
+      // I match storici di calcio precedono i campi Padel. Il decoder assegna
+      // valori predefiniti che non devono diventare modifiche a eventi esistenti.
+      const defaults = <String, Object?>{
+        'padelBestOf': 3,
+        'padelGameRule': 'golden_point',
+        'padelDecidingSet': 'super_tiebreak_10',
+        'padelSetScores': <Object>[],
+        'padelPoints': <String>['0', '0'],
+        'padelPointTotals': <int>[0, 0],
+        'padelSetDurationsSeconds': <Object>[],
+        'padelSetStartedAt': null,
+        'padelFirstServerId': null,
+      };
+      for (final entry in defaults.entries) {
+        if (!old.containsKey(entry.key) &&
+            match.containsKey(entry.key) &&
+            _sameJson(match[entry.key], entry.value)) {
+          match.remove(entry.key);
           changed = true;
         }
       }
@@ -230,7 +225,8 @@ class LeagueStore extends ChangeNotifier {
       if (operations.isEmpty || !identical(operations.first, operation)) return;
       // La base salvata sul dispositivo puo gia contenere i campi aggiunti
       // dal decoder. Il documento remoto e la fonte per i match chiusi.
-      for (final queued in operations.where((o) => o['id'] == operation['id'])) {
+      for (final queued
+          in operations.where((o) => o['id'] == operation['id'])) {
         repaired = _removeLegacyMatchDefaults(
                 queued['state'] as Map<String, dynamic>, remoteState) ||
             repaired;
@@ -239,7 +235,8 @@ class LeagueStore extends ChangeNotifier {
           _removeLegacyMatchDefaults(base, remoteState);
         }
       }
-      for (final row in rows.where((r) => r['state']['id'] == operation['id'])) {
+      for (final row
+          in rows.where((r) => r['state']['id'] == operation['id'])) {
         _removeLegacyMatchDefaults(
             row['state'] as Map<String, dynamic>, remoteState);
       }

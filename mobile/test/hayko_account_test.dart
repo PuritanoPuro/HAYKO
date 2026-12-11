@@ -266,6 +266,86 @@ void main() {
     expect(store.problem, isNull);
   });
 
+  test('nuova partita calcio conserva intatte le partite storiche', () async {
+    final old = row('finished');
+    old['state']['sport'] = 'football';
+    final updated = jsonDecode(jsonEncode(old)) as Map<String, dynamic>;
+    final historical = updated['state']['matches'][0] as Map<String, dynamic>;
+    historical.addAll({
+      'padelBestOf': 3,
+      'padelGameRule': 'golden_point',
+      'padelDecidingSet': 'super_tiebreak_10',
+      'padelSetScores': [],
+      'padelPoints': ['0', '0'],
+      'padelPointTotals': [0, 0],
+      'padelSetDurationsSeconds': [],
+      'padelSetStartedAt': null,
+      'padelFirstServerId': null,
+    });
+    updated['state']['matches'].add({
+      'id': 'new-match',
+      'status': 'scheduled',
+      'scheduledAt': '2026-12-12T20:00:00Z',
+    });
+    final store = LeagueStore('football-history', (name, params) async {
+      if (name == 'bc_list') return [old];
+      if (name == 'bc_save') {
+        final matches = params['p_state']['matches'] as List;
+        expect(matches.first, old['state']['matches'][0]);
+        expect(matches.last['id'], 'new-match');
+        return 1;
+      }
+      throw StateError('RPC inattesa: $name');
+    });
+    await store.list();
+    await store.queue(updated);
+    await store.flush();
+    expect(store.pending, 0);
+    expect(store.problem, isNull);
+  });
+
+  test('coda calcio precedente recupera da ONLY_EVENT_CREATOR', () async {
+    final old = row('finished');
+    old['state']['sport'] = 'football';
+    final updated = jsonDecode(jsonEncode(old)) as Map<String, dynamic>;
+    updated['state']['matches'][0]['padelBestOf'] = 3;
+    updated['state']['matches'][0]['padelPoints'] = ['0', '0'];
+    updated['state']['matches'].add({
+      'id': 'new-match',
+      'status': 'scheduled',
+      'scheduledAt': '2026-12-12T20:00:00Z',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+        'hayko.leagues.football-pending',
+        jsonEncode({
+          'rows': [updated],
+          'operations': [
+            {
+              'id': 'league',
+              'revision': 0,
+              'state': updated['state'],
+              'base_state': old['state'],
+            }
+          ],
+        }));
+    var attempts = 0;
+    final store = LeagueStore('football-pending', (name, params) async {
+      if (name == 'bc_get') return old;
+      attempts++;
+      final matches = params['p_state']['matches'] as List;
+      if ((matches.first as Map).containsKey('padelBestOf')) {
+        throw StateError('ONLY_EVENT_CREATOR');
+      }
+      expect(matches.last['id'], 'new-match');
+      return 1;
+    });
+    await store.flush();
+    expect(attempts, 2);
+    expect(store.pending, 0);
+    expect(store.problem, isNull);
+  });
+
   test('coda legacy viene riparata dopo MATCH_FINISHED', () async {
     final old = row('finished');
     old['state']['sport'] = 'padel';
@@ -328,23 +408,25 @@ void main() {
     scored['state']['matches'][1]['padelPoints'] = [1];
     scored['state']['matches'][1]['padelFirstServerId'] = null;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('hayko.leagues.offline-legacy', jsonEncode({
-      'rows': [scored],
-      'operations': [
-        {
-          'id': 'league',
-          'revision': 413,
-          'state': started['state'],
-          'base_state': stale['state'],
-        },
-        {
-          'id': 'league',
-          'revision': 413,
-          'state': scored['state'],
-          'base_state': started['state'],
-        },
-      ],
-    }));
+    await prefs.setString(
+        'hayko.leagues.offline-legacy',
+        jsonEncode({
+          'rows': [scored],
+          'operations': [
+            {
+              'id': 'league',
+              'revision': 413,
+              'state': started['state'],
+              'base_state': stale['state'],
+            },
+            {
+              'id': 'league',
+              'revision': 413,
+              'state': scored['state'],
+              'base_state': started['state'],
+            },
+          ],
+        }));
     var revision = 413;
     var rejected = 0;
     final store = LeagueStore('offline-legacy', (name, params) async {
@@ -372,8 +454,8 @@ void main() {
     expect(revision, 415);
     expect(store.pending, 0);
     expect(store.problem, isNull);
-    expect((store.rows.single['state']['matches'][1] as Map)['padelPoints'],
-        [1]);
+    expect(
+        (store.rows.single['state']['matches'][1] as Map)['padelPoints'], [1]);
   });
 
   test('coda live legacy ripara servizio Padel nullo', () async {
@@ -384,17 +466,19 @@ void main() {
     local['state']['matches'][0]['padelFirstServerId'] = null;
     local['state']['matches'][0]['padelPoints'] = ['0', '15'];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('hayko.leagues.live-legacy', jsonEncode({
-      'rows': [local],
-      'operations': [
-        {
-          'id': 'league',
-          'revision': 414,
-          'state': local['state'],
-          'base_state': local['state'],
-        }
-      ],
-    }));
+    await prefs.setString(
+        'hayko.leagues.live-legacy',
+        jsonEncode({
+          'rows': [local],
+          'operations': [
+            {
+              'id': 'league',
+              'revision': 414,
+              'state': local['state'],
+              'base_state': local['state'],
+            }
+          ],
+        }));
     var attempts = 0;
     final store = LeagueStore('live-legacy', (name, params) async {
       if (name == 'bc_get') return remote;
