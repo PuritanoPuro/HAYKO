@@ -82,7 +82,7 @@ struct ScheduledMatchView: View {
 
     private var emptyMessage: String {
         switch store.syncState {
-        case .ready: return "Nessuna partita programmata"
+        case .ready: return "Nessuna partita amatoriale programmata"
         case .unpaired: return "Apri HAYKO e accedi sull'iPhone"
         case .waitingOnPhone: return "Sincronizzazione da completare sull'iPhone"
         case .unavailable: return "iPhone non raggiungibile"

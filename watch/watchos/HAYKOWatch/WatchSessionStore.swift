@@ -131,8 +131,13 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
         deferredRequestPending = false
         let result = (reply["result"] as? [String: Any]) ?? reply
         acknowledge(result["ackIds"] as? [String] ?? [])
+        let discardedIds = result["discardedIds"] as? [String] ?? []
+        discardUnsupported(discardedIds)
         let status = result["status"] as? String ?? "unavailable"
         NSLog("HAYKO_WATCH: risposta iPhone %@, ack %ld", status, (result["ackIds"] as? [String] ?? []).count)
+        if !discardedIds.isEmpty {
+            NSLog("HAYKO_WATCH: scartati %ld comandi di leghe non supportate", discardedIds.count)
+        }
         if status == "unpaired" {
             match = .empty
             defaults.removeObject(forKey: snapshotKey)
@@ -146,7 +151,7 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
         case "syncing": syncState = .waitingOnPhone
         default: syncState = .unavailable
         }
-        if !outbox.isEmpty, !(result["ackIds"] as? [String] ?? []).isEmpty {
+        if !outbox.isEmpty, !(result["ackIds"] as? [String] ?? []).isEmpty || !discardedIds.isEmpty {
             sendPendingCommands()
         }
     }
@@ -157,6 +162,16 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
         outbox.removeAll { command in
             guard let id = command["id"] as? String else { return false }
             return acknowledged.contains(id)
+        }
+        persistOutbox()
+    }
+
+    private func discardUnsupported(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        let unsupported = Set(ids)
+        outbox.removeAll { command in
+            guard let id = command["id"] as? String else { return false }
+            return unsupported.contains(id)
         }
         persistOutbox()
     }

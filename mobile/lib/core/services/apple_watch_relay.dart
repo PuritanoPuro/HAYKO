@@ -41,6 +41,7 @@ class AppleWatchRelay {
     final userId = Cloud.ready ? Cloud.client.auth.currentUser?.id : null;
     if (userId == null) return {'status': 'unpaired', 'ackIds': <String>[]};
     final ackIds = <String>[];
+    final discardedIds = <String>[];
     final errors = <Map<String, String>>[];
     try {
       await Cloud.store.flush();
@@ -50,10 +51,17 @@ class AppleWatchRelay {
       final token = await _deviceToken(userId);
       final params = Map<String, dynamic>.from(request['params'] as Map? ?? {});
       final commands = params['commands'] as List? ?? const [];
+      final excludedIds = commands.isEmpty
+          ? <String>{}
+          : excludedAppleWatchMatchIds(await _footballRows());
       for (final raw in commands) {
         final command = Map<String, dynamic>.from(raw as Map);
         final id = command['id'] as String?;
         if (id == null) continue;
+        if (excludedIds.contains(command['matchId'])) {
+          discardedIds.add(id);
+          continue;
+        }
         try {
           await Cloud.client.rpc('hayko_watch_command', params: {
             'p_token': token,
@@ -74,6 +82,7 @@ class AppleWatchRelay {
         'status': 'ready',
         'snapshot': snapshot,
         'ackIds': ackIds,
+        'discardedIds': discardedIds,
         'errors': errors,
       };
     } catch (error) {
@@ -81,6 +90,7 @@ class AppleWatchRelay {
       return {
         'status': 'unavailable',
         'ackIds': ackIds,
+        'discardedIds': discardedIds,
         'errors': [
           ...errors,
           {'id': '', 'message': error.toString()},
@@ -90,14 +100,34 @@ class AppleWatchRelay {
   }
 
   Future<Map<String, dynamic>> _footballSnapshot(String userId) async {
-    final rows = await Cloud.client
-        .rpc('bc_list')
-        .timeout(const Duration(seconds: 12)) as List;
+    final rows = await _footballRows();
     return selectAppleWatchMatch(rows, userId, DateTime.now());
   }
+
+  Future<List> _footballRows() async =>
+      await Cloud.client.rpc('bc_list').timeout(const Duration(seconds: 12))
+          as List;
 }
 
-/// Priorità alla partita in corso; altrimenti la programmata più vicina.
+/// Comandi creati per sport o leghe che l'orologio non gestisce. Il telefono
+/// li scarta esplicitamente senza presentarli come confermati dal server.
+Set<String> excludedAppleWatchMatchIds(List rows) {
+  final ids = <String>{};
+  for (final rawRow in rows) {
+    final state = Map<String, dynamic>.from((rawRow as Map)['state'] as Map);
+    if ((state['sport'] ?? 'football') == 'football' &&
+        (state['type'] ?? 'amateur') == 'amateur') {
+      continue;
+    }
+    for (final rawMatch in state['matches'] as List? ?? const []) {
+      final id = (rawMatch as Map)['id'];
+      if (id is String) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/// Solo calcio amatoriale: priorità alla partita in corso, poi alla programmata più vicina.
 Map<String, dynamic> selectAppleWatchMatch(
     List rows, String userId, DateTime now) {
   Map<String, dynamic>? selected;
@@ -106,7 +136,10 @@ Map<String, dynamic> selectAppleWatchMatch(
   for (final rawRow in rows) {
     final row = Map<String, dynamic>.from(rawRow as Map);
     final state = Map<String, dynamic>.from(row['state'] as Map);
-    if ((state['sport'] ?? 'football') != 'football') continue;
+    if ((state['sport'] ?? 'football') != 'football' ||
+        (state['type'] ?? 'amateur') != 'amateur') {
+      continue;
+    }
     for (final rawMatch in state['matches'] as List? ?? const []) {
       final match = Map<String, dynamic>.from(rawMatch as Map);
       final status = match['status'];

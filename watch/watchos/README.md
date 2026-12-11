@@ -5,8 +5,9 @@ Per il simulatore si può anche aprire `HAYKOWatch.xcodeproj` ed eseguire lo sch
 
 ## Collegamento e dati
 
-L'orologio usa `WatchConnectivity` per chiedere all'iPhone la partita di calcio in corso creata
-dall'utente, oppure la partita programmata più vicina. L'iPhone usa l'account HAYKO già connesso
+L'orologio usa `WatchConnectivity` per chiedere all'iPhone la partita di calcio amatoriale in corso
+creata dall'utente, oppure la partita amatoriale programmata più vicina. Le competizioni restano
+gestite dall'app mobile. L'iPhone usa l'account HAYKO già connesso
 e le RPC Supabase esistenti. Senza una sessione autenticata mostra un invito ad aprire HAYKO
 sull'iPhone; i dati dimostrativi sono riservati alle anteprime SwiftUI.
 
@@ -36,6 +37,10 @@ Per un test completo con dati reali, installare la build iOS su un iPhone con Ap
 aprire HAYKO con un utente autenticato e avviare l'app sull'orologio. I comandi possono restare
 in coda se l'iPhone non è raggiungibile; l'app mostra l'ultimo stato finché la sincronizzazione
 non riesce.
+
+I vecchi comandi creati dall'orologio per partite di competizione sono riconosciuti tramite
+`bc_list` e rimossi dalla coda come non supportati, separatamente dagli ACK del server. In questo
+modo non bloccano comandi successivi di leghe amatoriali.
 
 La build iOS 23 è stata verificata su iPhone 17 Pro e Apple Watch Ultra 2: l'iPhone ha ricevuto
 la richiesta di sincronizzazione, ha risposto `ready` e l'orologio ha mostrato la partita reale.
