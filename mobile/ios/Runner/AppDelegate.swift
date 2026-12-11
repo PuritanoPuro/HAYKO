@@ -12,11 +12,13 @@ import Security
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    watchRelay.activate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    NSLog("HAYKO_WATCH_PHONE: Flutter engine pronto")
     watchRelay.start(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }
@@ -26,6 +28,18 @@ import Security
 private final class AppleWatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
   private var channel: FlutterMethodChannel?
   private let keychainService = "com.example.calcettoMvp.apple-watch"
+
+  func activate() {
+    guard WCSession.isSupported() else {
+      NSLog("HAYKO_WATCH_PHONE: WatchConnectivity non supportato")
+      return
+    }
+    let session = WCSession.default
+    session.delegate = self
+    session.activate()
+    NSLog("HAYKO_WATCH_PHONE: attivazione richiesta, abbinato %@, app installata %@",
+          session.isPaired.description, session.isWatchAppInstalled.description)
+  }
 
   func start(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "hayko/apple_watch", binaryMessenger: messenger)
@@ -49,7 +63,8 @@ private final class AppleWatchBridge: NSObject, WCSessionDelegate, @unchecked Se
           result(nil); return
         }
         do {
-          try WCSession.default.updateApplicationContext(["snapshot": snapshot])
+          let data = try JSONSerialization.data(withJSONObject: snapshot)
+          try WCSession.default.updateApplicationContext(["haykoSnapshotData": data])
           result(nil)
         } catch {
           result(FlutterError(code: "WATCH_CONTEXT", message: error.localizedDescription, details: nil))
@@ -58,10 +73,7 @@ private final class AppleWatchBridge: NSObject, WCSessionDelegate, @unchecked Se
         result(FlutterMethodNotImplemented)
       }
     }
-    if WCSession.isSupported() {
-      WCSession.default.delegate = self
-      WCSession.default.activate()
-    }
+    NSLog("HAYKO_WATCH_PHONE: canale Flutter pronto")
   }
 
   private func tokenQuery(for userId: String) -> [String: Any] {
@@ -93,18 +105,39 @@ private final class AppleWatchBridge: NSObject, WCSessionDelegate, @unchecked Se
   private func synchronize(_ request: [String: Any], reply: @escaping ([String: Any]) -> Void) {
     DispatchQueue.main.async { [weak self] in
       guard let channel = self?.channel else {
-        reply(["result": ["status": "unavailable", "ackIds": []]])
+        NSLog("HAYKO_WATCH_PHONE: richiesta ricevuta prima del canale Flutter")
+        reply(self?.transportReply(["status": "unavailable", "ackIds": []]) ?? [:])
         return
       }
+      NSLog("HAYKO_WATCH_PHONE: sincronizzazione inoltrata a Flutter")
       channel.invokeMethod("sync", arguments: request) { value in
         let response = value as? [String: Any] ?? ["status": "unavailable", "ackIds": []]
-        reply(["result": response])
+        NSLog("HAYKO_WATCH_PHONE: risposta Flutter %@", response["status"] as? String ?? "senza stato")
+        reply(self?.transportReply(response) ?? [:])
       }
     }
   }
 
+  private func transportReply(_ result: [String: Any]) -> [String: Any] {
+    let response: [String: Any] = ["result": result]
+    guard let data = try? JSONSerialization.data(withJSONObject: response) else {
+      let fallback = Data(#"{"result":{"status":"unavailable","ackIds":[]}}"#.utf8)
+      return ["haykoReplyData": fallback]
+    }
+    return ["haykoReplyData": data]
+  }
+
   func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
-               error: Error?) {}
+               error: Error?) {
+    NSLog("HAYKO_WATCH_PHONE: attivazione %ld, abbinato %@, app installata %@, raggiungibile %@, errore %@",
+          activationState.rawValue, session.isPaired.description,
+          session.isWatchAppInstalled.description, session.isReachable.description,
+          error?.localizedDescription ?? "nessuno")
+  }
+
+  func sessionReachabilityDidChange(_ session: WCSession) {
+    NSLog("HAYKO_WATCH_PHONE: raggiungibile %@", session.isReachable.description)
+  }
 
   func sessionDidBecomeInactive(_ session: WCSession) {}
 
@@ -112,14 +145,16 @@ private final class AppleWatchBridge: NSObject, WCSessionDelegate, @unchecked Se
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                replyHandler: @escaping ([String: Any]) -> Void) {
+    NSLog("HAYKO_WATCH_PHONE: messaggio interattivo ricevuto")
     guard message["method"] as? String == "SYNC" else {
-      replyHandler(["result": ["status": "unsupported", "ackIds": []]])
+      replyHandler(transportReply(["status": "unsupported", "ackIds": []]))
       return
     }
     synchronize(message, reply: replyHandler)
   }
 
   func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+    NSLog("HAYKO_WATCH_PHONE: richiesta differita ricevuta")
     guard let data = userInfo["haykoRequestData"] as? Data,
           let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           request["method"] as? String == "SYNC" else { return }

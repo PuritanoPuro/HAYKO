@@ -15,6 +15,11 @@ sull'iPhone; i dati dimostrativi sono riservati alle anteprime SwiftUI.
 comando tramite il suo ID univoco; solo allora viene rimosso dalla coda. La RPC rende il comando
 idempotente, così un ritentativo non registra lo stesso gol due volte.
 
+Le risposte e lo snapshot viaggiano come `Data` JSON dentro `WatchConnectivity`: lo snapshot
+può contenere valori `null`, che non sono validi come oggetti diretti nel payload del framework.
+Le richieste differite usano lo stesso formato di risposta. Se l'iPhone non è raggiungibile,
+«Riprova» mostra subito lo stato di indisponibilità e la richiesta resta accodata.
+
 Il piano portieri (fisso o a rotazione) e i colori dei giocatori arrivano dalla partita reale.
 Il timer del turno segue la durata configurata nell'app.
 
@@ -31,3 +36,6 @@ Per un test completo con dati reali, installare la build iOS su un iPhone con Ap
 aprire HAYKO con un utente autenticato e avviare l'app sull'orologio. I comandi possono restare
 in coda se l'iPhone non è raggiungibile; l'app mostra l'ultimo stato finché la sincronizzazione
 non riesce.
+
+La build iOS 23 è stata verificata su iPhone 17 Pro e Apple Watch Ultra 2: l'iPhone ha ricevuto
+la richiesta di sincronizzazione, ha risposto `ready` e l'orologio ha mostrato la partita reale.

@@ -8,7 +8,7 @@ import SwiftUI
 /// when the iPhone relay returns their ids in `ackIds`.
 final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @unchecked Sendable {
     enum SyncState: Equatable {
-        case local, syncing, ready, unavailable
+        case local, syncing, ready, unavailable, unpaired, waitingOnPhone
     }
 
     @Published var match: WatchMatch {
@@ -22,6 +22,7 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
     private let outboxKey = "hayko-watch-outbox-v1"
     private var outbox: [[String: Any]] = []
     private var requestInFlight = false
+    private var deferredRequestPending = false
     private var session: WCSession?
 
     override init() {
@@ -90,16 +91,19 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
         guard let requestData = try? JSONSerialization.data(withJSONObject: request) else { return }
         syncState = .syncing
         requestInFlight = true
+        NSLog("HAYKO_WATCH: sincronizzazione richiesta, iPhone raggiungibile %@, comandi %ld",
+              session.isReachable.description, outbox.count)
 
         if session.isReachable {
             session.sendMessage(request, replyHandler: { [weak self] reply in
-                guard let data = try? JSONSerialization.data(withJSONObject: reply) else { return }
+                guard let data = reply["haykoReplyData"] as? Data else { return }
                 DispatchQueue.main.async {
                     self?.requestInFlight = false
                     self?.applyRelayReplyData(data)
                 }
-            }, errorHandler: { [weak self] _ in
+            }, errorHandler: { [weak self] error in
                 DispatchQueue.main.async {
+                    NSLog("HAYKO_WATCH: invio interattivo fallito: %@", error.localizedDescription)
                     self?.requestInFlight = false
                     self?.queueDeferred(requestData)
                 }
@@ -111,8 +115,11 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
     }
 
     private func queueDeferred(_ requestData: Data) {
-        session?.transferUserInfo(["haykoRequestData": requestData])
         syncState = .unavailable
+        guard !deferredRequestPending else { return }
+        deferredRequestPending = true
+        session?.transferUserInfo(["haykoRequestData": requestData])
+        NSLog("HAYKO_WATCH: iPhone non raggiungibile, richiesta accodata")
     }
 
     private func applyRelayReplyData(_ data: Data) {
@@ -121,16 +128,24 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
     }
 
     private func applyRelayReply(_ reply: [String: Any]) {
+        deferredRequestPending = false
         let result = (reply["result"] as? [String: Any]) ?? reply
         acknowledge(result["ackIds"] as? [String] ?? [])
-        if (result["status"] as? String) == "unpaired" {
+        let status = result["status"] as? String ?? "unavailable"
+        NSLog("HAYKO_WATCH: risposta iPhone %@, ack %ld", status, (result["ackIds"] as? [String] ?? []).count)
+        if status == "unpaired" {
             match = .empty
             defaults.removeObject(forKey: snapshotKey)
         }
         if let snapshot = result["snapshot"] as? [String: Any] {
             apply(snapshot: snapshot)
         }
-        syncState = (result["status"] as? String) == "ready" ? .ready : .unavailable
+        switch status {
+        case "ready": syncState = .ready
+        case "unpaired": syncState = .unpaired
+        case "syncing": syncState = .waitingOnPhone
+        default: syncState = .unavailable
+        }
         if !outbox.isEmpty, !(result["ackIds"] as? [String] ?? []).isEmpty {
             sendPendingCommands()
         }
@@ -283,24 +298,27 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            NSLog("HAYKO_WATCH: attivazione %@, companion installata %@, iPhone raggiungibile %@, sblocco richiesto %@",
+                  String(describing: activationState.rawValue), session.isCompanionAppInstalled.description,
+                  session.isReachable.description, session.iOSDeviceNeedsUnlockAfterRebootForReachability.description)
             self.syncState = error == nil ? .local : .unavailable
             if error == nil { self.sendPendingCommands() }
         }
     }
 
     func sessionReachabilityDidChange(_ session: WCSession) {
+        NSLog("HAYKO_WATCH: iPhone raggiungibile %@", session.isReachable.description)
         guard session.isReachable else { return }
         DispatchQueue.main.async { [weak self] in self?.sendPendingCommands() }
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+        guard let data = message["haykoReplyData"] as? Data else { return }
         DispatchQueue.main.async { [weak self] in self?.applyRelayReplyData(data) }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        guard let snapshot = applicationContext["snapshot"] as? [String: Any],
-              let data = try? JSONSerialization.data(withJSONObject: snapshot) else { return }
+        guard let data = applicationContext["haykoSnapshotData"] as? Data else { return }
         DispatchQueue.main.async { [weak self] in
             guard let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
             self?.apply(snapshot: value)
@@ -308,7 +326,7 @@ final class WatchSessionStore: NSObject, ObservableObject, WCSessionDelegate, @u
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: userInfo) else { return }
+        guard let data = userInfo["haykoReplyData"] as? Data else { return }
         DispatchQueue.main.async { [weak self] in self?.applyRelayReplyData(data) }
     }
 }

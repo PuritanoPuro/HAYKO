@@ -44,13 +44,19 @@ struct ScheduledMatchView: View {
                         .padding(.top, 2)
 
                     if match.id.isEmpty {
-                        Text(store.syncState == .ready
-                             ? "Nessuna partita programmata"
-                             : "Apri HAYKO sull'iPhone per sincronizzare")
+                        Text(emptyMessage)
                             .font(HAYKOFont.semibold(12))
                             .foregroundStyle(HAYKOTheme.muted)
                             .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity, minHeight: 100)
+                            .frame(maxWidth: .infinity, minHeight: 76)
+                        if store.syncState != .ready {
+                            Button("Riprova") { store.requestSynchronization() }
+                                .font(HAYKOFont.bold(10))
+                                .foregroundStyle(HAYKOTheme.chalk)
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                                .background(HAYKOTheme.surface)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
                     } else {
                         NavigationLink {
                             StartMatchView(match: $match)
@@ -72,6 +78,16 @@ struct ScheduledMatchView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .haykoScreen()
+    }
+
+    private var emptyMessage: String {
+        switch store.syncState {
+        case .ready: return "Nessuna partita programmata"
+        case .unpaired: return "Apri HAYKO e accedi sull'iPhone"
+        case .waitingOnPhone: return "Sincronizzazione da completare sull'iPhone"
+        case .unavailable: return "iPhone non raggiungibile"
+        case .syncing, .local: return "Collegamento con iPhone in corso"
+        }
     }
 
     private func scheduledCard(
